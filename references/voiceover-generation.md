@@ -1,69 +1,56 @@
-# Voice-Over Generation Protocol (Google AI Studio TTS)
+# Voice-Over Generation Protocol (Zero-Key `edge-tts` Primary)
 
-When generating a **Voice-Over** for any Motion Graphics project using **Google AI Studio** (`https://aistudio.google.com/generate-speech`) or Gemini TTS, follow these **strict, non-negotiable settings** so every video maintains the exact same signature voice identity.
+Every AI agent can generate natural **Urdu, Hindi, and English** voice-overs **without any API key, billing account, or browser login** using `edge-tts` via `scripts/generate_voiceover.py`.
 
 ---
 
-## 0. Automated Generation First (`scripts/generate_voiceover.py`)
+## 1. Primary Engine: `edge-tts` (Zero-Key, Free, Agent-Ready)
 
-Run `scripts/generate_voiceover.py` to clean non-spoken tags (`1. Raw/script_tts.txt`) and generate `1. Raw/voiceover.wav` automatically:
+Install once:
 ```bash
+pip install edge-tts
+```
+
+Run `scripts/generate_voiceover.py`:
+```bash
+# Pakistani Urdu (Male, Default: ur-PK-AsadNeural)
 python scripts/generate_voiceover.py \
   --script "<Project_Dir>/1. Raw/script.txt" \
   --out "<Project_Dir>/1. Raw/voiceover.wav" \
-  --workspace-public "<External_Workspace>/public"
+  --workspace-public "<External_Workspace>/public" \
+  --lang ur
+
+# Hindi (Male: hi-IN-MadhurNeural)
+python scripts/generate_voiceover.py \
+  --script "<Project_Dir>/1. Raw/script.txt" \
+  --out "<Project_Dir>/1. Raw/voiceover.wav" \
+  --workspace-public "<External_Workspace>/public" \
+  --lang hi
 ```
-- If `GEMINI_API_KEY` + `google-genai` are present, it generates the locked **`Charon`** `.wav` directly.
-- If `GEMINI_API_KEY` is not set, it writes the cleaned `script_tts.txt` and outputs the exact `Charon` / `Temperature: 0.45` config so you can delegate generation to the `browser` subagent on `https://aistudio.google.com/generate-speech` (or guide the user).
 
----
+### Supported Neural Voices (`--voice`)
 
-## 1. Locked Voice & Model Configuration (Mandatory)
-
-| Setting | Exact Value | Why |
+| Language / Region | Male (Default) | Female (`--voice ...`) |
 | :--- | :--- | :--- |
-| **Platform** | `https://aistudio.google.com/generate-speech` | Free built-in TTS with full Urdu & English pronunciation |
-| **Model** | `Gemini 3.8 Flash TTS` (`gemini-3.8-flash-tts`) | Supports per-block `Custom style` & `<short pause>` tags |
-| **Speaker (`Speaker 1`)** | **`Charon`** *(Masculine — `Informative · Lower pitch`)* | User's locked favourite speaker — **never change** unless explicitly overridden |
-| **Mode** | Single-block narration (`Speaker 1` only) | Keeps narration unified; leave **Filler words** `OFF` |
-| **Temperature** | **`0.45`** *(range `0–2`, step `0.05`)* | Low temperature locks vocal consistency across every run |
-| **Output Format** | `.wav` (`24 kHz`, 16-bit mono PCM) | Native AI Studio download format |
+| **Urdu (Pakistan)** | `ur-PK-AsadNeural` | `ur-PK-UzmaNeural` |
+| **Urdu (India)** | `ur-IN-SalmanNeural` | `ur-IN-GulNeural` |
+| **Hindi (India)** | `hi-IN-MadhurNeural` | `hi-IN-SwaraNeural` |
+| **English (US)** | `en-US-AndrewNeural` | `en-US-AriaNeural` |
+
+- Optional pacing controls: `--rate "+5%"` or `--pitch "+0Hz"`.
+- Output is automatically converted via `ffmpeg` to `24 kHz` 16-bit mono `.wav` and copied into `<External_Workspace>/public/voiceover.wav`.
 
 ---
 
-## 2. Locked Style Instruction (Copy Verbatim)
+## 2. Optional Secondary Engine: Gemini TTS (`--engine gemini`)
 
-Paste this **exact** string into the **`Style` → `Custom style` (`Describe the voice style`)** box on every single project:
-
-```text
-Speak in a confident, professional, youthful Pakistani male Urdu YouTube presenter voice (22-28 years old, clear and crisp Pakistani Urdu accent, natural conversational energy, steady pacing, warm authority, and zero robotic pauses).
-```
-
-### Consistency Rules (Strict)
-- **Never** improvise a different persona, age, or accent.
-- **Always** keep **Masculine**, **Pakistani Urdu**, **Youthful (نوجوان)**, and **Professional** delivery locked.
-- Do **not** switch speakers mid-project or between episodes.
+If `GEMINI_API_KEY` + `google-genai` are configured (or you prefer Google AI Studio at `https://aistudio.google.com/generate-speech`):
+- Pass `--engine gemini` (locked speaker: **`Charon`**, `Temperature: 0.45`, Pakistani male Urdu presenter style prompt).
 
 ---
 
-## 3. Script Preparation Before Generation
+## 3. Script Preparation Rules
 
-1. **Strip Non-Spoken Metadata:** Remove `[Visual: ...]`, `[SECTION ...]`, `[On-screen ...]`, `Suggested Title:`, `Thumbnail Text:`, and markdown `#` headers.
-2. **Keep Mixed Brand Terms Clean:** Leave English tech/product names (`Google AI Plus`, `SheerID`, `gemini.google/students`) in plain English inside the Urdu sentences so `Charon` pronounces them naturally.
-3. **Optional Inline Pacing Tags (`3.8` models only):**
-   - Use `<short pause>` between major points.
-   - Use `<long pause>` only before a major reveal or warning.
-   - Do not overuse tags; natural punctuation (`،`, `۔`, `؟`, `!`) already guides pacing.
-4. **Length Handling:** AI Studio's speech block (`maxlength=null`) supports full 6,000+ character scripts in a single generation.
-
----
-
-## 4. Download & Project Integration
-
-1. Click **Run** and verify playback quality in the bottom player.
-2. Click **Download** (`Generated Audio <Month DD, YYYY> - <H_MMAM/PM>.wav`).
-3. Move/save the file as:
-   - `<Project_Dir>/1. Raw/voiceover.wav` (master raw audio)
-   - Copy to `<External_Remotion_Workspace>/public/voiceover.wav`
-   - Also place a copy in `<Project_Dir>/3. Export/` if the user explicitly requested the standalone voice-over export.
-4. Run `scripts/analyze_audio.py` on `voiceover.wav` and mount `<Audio src={staticFile("voiceover.wav")} />` in Remotion so the final rendered video in `3. Export/` is frame-synced to the exact voice-over.
+1. **Strip Non-Spoken Metadata:** `generate_voiceover.py` automatically strips `[Visual: ...]`, `[SECTION ...]`, `Suggested Title:`, and markdown `#` headers into `1. Raw/script_tts.txt`.
+2. **Keep Mixed Brand Terms Clean:** Leave English tech/product names (`Remotion`, `TypeScript`, `Google`) in plain English inside Urdu/Hindi sentences.
+3. **Inline Pacing:** Use natural punctuation (`،`, `۔`, `؟`, `!`) or `<short pause>` / `<long pause>` (automatically converted to natural pauses for `edge-tts`).
