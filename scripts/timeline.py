@@ -8,14 +8,28 @@ from pathlib import Path
 ANIM_TO_SFX = {
     "pop_in": "pop_in",
     "popIn": "pop_in",
+    "box_in": "box_in",
+    "box_out": "box_out",
+    "BentoBox": "box_in",
     "slide_in": "whoosh_in",
     "slideIn": "whoosh_in",
+    "BrowserFrame": "whoosh_in",
+    "PhoneFrame": "whoosh_in",
     "wipe": "whoosh_in",
+    "scene_change": "scene_change",
     "circle_draw": "circle_draw",
     "ProgressRing": "circle_draw",
+    "graph_up": "graph_up",
+    "BarGraph": "graph_up",
+    "LineGraph": "graph_up",
     "click": "click",
-    "stat": "tick",
-    "StatCard": "tick",
+    "CursorPointer": "click",
+    "stat": "count_tick",
+    "count_tick": "count_tick",
+    "StatCard": "count_tick",
+    "text_type": "text_type",
+    "KineticText": "text_type",
+    "TypewriterText": "text_type",
     "impact": "impact",
     "chime": "chime",
 }
@@ -118,6 +132,14 @@ def cmd_build(args) -> None:
             if "raw_slice" in b:
                 scene_obj["rawSlice"] = b["raw_slice"]
             scenes.append(scene_obj)
+            if idx > 1 and mode != "raw_video":
+                sfx.append({
+                    "id": f"sfx_trans_{sid}",
+                    "sceneId": sid,
+                    "name": "scene_change",
+                    "frame": max(0, start - 2),
+                    "volume": 0.24,
+                })
             if sfx_name:
                 sfx.append({
                     "id": f"sfx_{sid}",
@@ -125,6 +147,14 @@ def cmd_build(args) -> None:
                     "name": sfx_name,
                     "frame": start,
                     "volume": 0.28,
+                })
+            if scene_obj.get("elementType") == "BentoBox" or b.get("exit_sfx"):
+                sfx.append({
+                    "id": f"sfx_out_{sid}",
+                    "sceneId": sid,
+                    "name": "box_out" if scene_obj.get("elementType") == "BentoBox" else "pop_out",
+                    "frame": max(start + 10, start + max(15, dur) - 8),
+                    "volume": 0.20,
                 })
             cursor = start + max(15, dur) - args.overlap
     elif args.audio_timeline:

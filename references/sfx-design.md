@@ -1,47 +1,42 @@
 # Animation-Synced Sound Effects (SFX) Design System
 
-Every graphic animation feels 2× more professional when paired with subtle, frame-accurate micro-SFX.
+Every graphic animation feels 2× more professional when paired with subtle, frame-accurate micro-SFX. All scaffolded Remotion elements now have **`sfx` enabled by default (`sfx = true`)** so animations never render silently by mistake.
 
 ---
 
-## 1. Built-In SFX Pack (`scripts/generate_sfx.py`)
+## 1. Built-In 15-Sound SFX Pack (`scripts/generate_sfx.py`)
 
 `init_project.py` (or `python scripts/generate_sfx.py --out "<Workspace>/public/sfx"`) creates clean `.wav` files in `public/sfx/`:
 
-| SFX Name | Trigger Animation / Graphic | Recommended Volume |
+| SFX Name | Trigger Animation / Graphic | Default Volume |
 | :--- | :--- | :--- |
-| `pop_in` | `popIn` cards (`BentoBox`), headline pills, `FocusBox`, badges | `0.28` |
-| `pop_out` | `popOut` exits before cuts | `0.20` |
-| `whoosh_in` | `slideIn` panels, `BrowserFrame`, `PhoneFrame`, scene transitions | `0.25` |
-| `whoosh_out` | `slideOut` / wipe exits | `0.20` |
-| `circle_draw` | SVG circle/ring draw-on (`ProgressRing`, `strokeDashoffset` circles/arcs) | `0.28` |
-| `click` | `CursorPointer` click ripples, button highlights | `0.32` |
-| `tick` | `StatCard` / `BarGraph` data beats | `0.18` |
-| `chime` | Major milestone, CTA reveal, final takeaway | `0.32` |
-| `impact` | Bold opening hook title or dramatic stat reveal | `0.35` |
+| `box_in` / `box_out` | `BentoBox` / card appear & disappear | `0.26` / `0.20` |
+| `pop_in` / `pop_out` | Badges, `FocusBox`, hook headlines, pop exits | `0.26` / `0.20` |
+| `whoosh_in` / `whoosh_out` | `slideIn` panels, `BrowserFrame`, `PhoneFrame`, slide exits | `0.25` / `0.20` |
+| `scene_change` | Automatic transition whoosh-thump at scene boundaries (`S02+`) | `0.26` |
+| `circle_draw` | SVG circle/ring draw-on (`ProgressRing`, `strokeDashoffset` arcs) | `0.28` |
+| `graph_up` | `BarGraph` / `LineGraph` rising data animation | `0.28` |
+| `count_tick` | `StatCard` number counting roll-up (spaced `<SfxBurst>` pulses) | `0.18` |
+| `text_type` | `KineticText` / `TypewriterText` word or character writing reveal | `0.16` |
+| `click` | `CursorPointer` click ripples, subscribe/button clicks | `0.32` |
+| `tick` | General step/bullet indicator | `0.18` |
+| `chime` | Major milestone, CTA reveal, final takeaway | `0.30` |
+| `impact` | Bold opening hook title or dramatic stat reveal | `0.34` |
 
 You may also drop custom `.wav` / `.mp3` files into `public/sfx/` and reference them by filename.
 
 ---
 
-## 2. Remotion Usage (`src/lib/sfx.tsx` & `timeline.json`)
+## 2. Remotion Usage (`src/lib/sfx.tsx`, `elements.tsx` & `timeline.json`)
 
-### Option A: Automatic via `timeline.json` (`<SfxTrack cues={SFX_CUES} />`)
-Mount `<SfxTrack cues={SFX_CUES} />` once inside `src/Composition.tsx` so every SFX cue in `timeline.json` plays at its exact frame—and shifts automatically during ripple edits!
-
-### Option B: Direct Element-Level Triggers
-Pass `sfx` right on scaffolded components (`BentoBox`, `StatCard`, `ProgressRing`, `BrowserFrame`, `FocusBox`, `CursorPointer`):
-```tsx
-<ProgressRing percent={85} label="Speed Boost" sfx />        // plays circle_draw.wav
-<BentoBox delay={8} sfx="pop_in">...</BentoBox>            // plays pop_in.wav at frame 8
-<CursorPointer points={[{ frame: 24, x: 420, y: 260, click: true }]} sfx /> // plays click.wav at frame 24
-```
-Or place `<SfxCue name="circle_draw" from={startFrame} volume={0.28} />` directly inside any custom SVG circle animation!
+- **Default-On Elements:** `BentoBox`, `StatCard`, `BarGraph`, `ProgressRing`, `BrowserFrame`, `FocusBox`, `CursorPointer`, `KineticText`, and `TypewriterText` automatically trigger their matching SFX (`sfx = true` by default; pass `sfx={false}` to mute a specific element).
+- **Spaced Bursts (`<SfxBurst>`):** `StatCard`, `KineticText`, and `TypewriterText` use `<SfxBurst count={5} everyFrames={4} name="count_tick" />` so rapid counting and text writing sound musical and crisp without clipping.
+- **Box Exit SFX:** Pass `exitFrame={...}` to `BentoBox` so `box_out.wav` automatically plays as the box disappears!
+- **Timeline Track (`<SfxTrack cues={SFX_CUES} />`):** `timeline.py build` automatically inserts `scene_change` cues at sequential scene boundaries alongside element SFX cues.
 
 ---
 
 ## 3. Anti-Spam & Mixing Rules
 
-1. **Voice Is King:** Keep spoken voice-over / raw video speech at `volume = 1.0`, and keep SFX subtle (`0.18–0.35`).
-2. **Minimum Spacing:** Avoid firing two identical `pop_in` sounds less than `4 frames` apart on staggered grids—fire on the first card or space them cleanly so they never clash.
-3. **Raw Video Case 1 Mixing:** `render_fast.py --raw-video` automatically mixes `overlay.webm`'s SFX audio with the raw video's voice using `amix=...:normalize=0`, preserving 100% of the speaker's voice loudness.
+1. **Voice Is King:** Keep spoken voice-over / raw video speech at `volume = 1.0`, and keep SFX subtle (`0.16–0.34`).
+2. **Raw Video Case 1 Mixing:** `render_fast.py --raw-video` automatically mixes `overlay.webm`'s SFX audio with the raw video's voice using `amix=inputs=2:duration=first:normalize=0`, preserving 100% of the speaker's voice loudness.

@@ -50,6 +50,24 @@ def synth_pop(f_start: float, f_end: float, dur: float = 0.09) -> list[float]:
     return out
 
 
+def synth_box(appear: bool = True) -> list[float]:
+    """Warm soft-thud + pop for BentoBox / card appear & disappear."""
+    dur = 0.11 if appear else 0.095
+    f0, f1 = (190.0, 440.0) if appear else (390.0, 150.0)
+    n = int(SAMPLE_RATE * dur)
+    phase = 0.0
+    out = []
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        p = t / dur
+        freq = f0 + (f1 - f0) * (p ** 0.75)
+        phase += 2.0 * math.pi * freq / SAMPLE_RATE
+        body = math.sin(phase) * math.exp(-t * 24.0)
+        sub = math.sin(2.0 * math.pi * 110.0 * t) * math.exp(-t * 32.0) * 0.45
+        out.append((body + sub) * _env(t, dur, 0.003, 0.018))
+    return out
+
+
 def synth_whoosh(dur: float = 0.22, reverse: bool = False) -> list[float]:
     n = int(SAMPLE_RATE * dur)
     rng = random.Random(42 if not reverse else 99)
@@ -65,6 +83,27 @@ def synth_whoosh(dur: float = 0.22, reverse: bool = False) -> list[float]:
         band = lp1 - lp2
         bell = math.sin(math.pi * (t / dur)) ** 1.4
         out.append(band * bell * 1.4)
+    return out
+
+
+def synth_scene_change(dur: float = 0.26) -> list[float]:
+    """Clean airy transition whoosh + subtle low-end anchor for scene changes."""
+    n = int(SAMPLE_RATE * dur)
+    rng = random.Random(101)
+    lp1, lp2 = 0.0, 0.0
+    phase = 0.0
+    out = []
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        p = t / dur
+        alpha = 0.05 + 0.34 * math.sin(math.pi * p)
+        white = rng.uniform(-1.0, 1.0)
+        lp1 += alpha * (white - lp1)
+        lp2 += (alpha * 0.45) * (lp1 - lp2)
+        whoosh = (lp1 - lp2) * (math.sin(math.pi * p) ** 1.2) * 1.3
+        phase += 2.0 * math.pi * (120.0 * math.exp(-t * 8.0) + 55.0) / SAMPLE_RATE
+        thump = math.sin(phase) * math.exp(-t * 18.0) * 0.35
+        out.append((whoosh + thump) * _env(t, dur, 0.008, 0.03))
     return out
 
 
@@ -90,6 +129,24 @@ def synth_circle_draw(dur: float = 0.42) -> list[float]:
     return out
 
 
+def synth_graph_up(dur: float = 0.48) -> list[float]:
+    """Ascending harmonic synth glide synced to rising bar/line graphs."""
+    n = int(SAMPLE_RATE * dur)
+    ph1, ph2 = 0.0, 0.0
+    out = []
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        p = t / dur
+        f1 = 290.0 * (2.0 ** (0.95 * p))
+        f2 = f1 * 1.5
+        ph1 += 2.0 * math.pi * f1 / SAMPLE_RATE
+        ph2 += 2.0 * math.pi * f2 / SAMPLE_RATE
+        env = math.sin(math.pi * p) ** 0.85
+        sig = 0.55 * math.sin(ph1) + 0.28 * math.sin(ph2)
+        out.append(sig * env * _env(t, dur, 0.012, 0.06))
+    return out
+
+
 def synth_click(dur: float = 0.04) -> list[float]:
     n = int(SAMPLE_RATE * dur)
     rng = random.Random(11)
@@ -102,14 +159,27 @@ def synth_click(dur: float = 0.04) -> list[float]:
     return out
 
 
-def synth_tick(dur: float = 0.045) -> list[float]:
+def synth_tick(freq: float = 980.0, dur: float = 0.045) -> list[float]:
     n = int(SAMPLE_RATE * dur)
     out = []
     for i in range(n):
         t = i / SAMPLE_RATE
         decay = math.exp(-t * 80.0)
-        sig = math.sin(2 * math.pi * 980 * t) * decay * _env(t, dur, 0.001, 0.01)
+        sig = math.sin(2 * math.pi * freq * t) * decay * _env(t, dur, 0.001, 0.01)
         out.append(sig * 0.55)
+    return out
+
+
+def synth_text_type(dur: float = 0.028) -> list[float]:
+    """Soft crisp tactile micro-blip for text writing / typing reveals."""
+    n = int(SAMPLE_RATE * dur)
+    rng = random.Random(31)
+    out = []
+    for i in range(n):
+        t = i / SAMPLE_RATE
+        decay = math.exp(-t * 130.0)
+        sig = (0.5 * math.sin(2 * math.pi * 1850 * t) + 0.35 * rng.uniform(-1.0, 1.0)) * decay
+        out.append(sig * _env(t, dur, 0.001, 0.006) * 0.55)
     return out
 
 
@@ -146,11 +216,17 @@ def synth_impact(dur: float = 0.26) -> list[float]:
 SFX_GENERATORS = {
     "pop_in": lambda: synth_pop(260.0, 620.0, 0.09),
     "pop_out": lambda: synth_pop(520.0, 210.0, 0.08),
+    "box_in": lambda: synth_box(appear=True),
+    "box_out": lambda: synth_box(appear=False),
     "whoosh_in": lambda: synth_whoosh(0.22, reverse=False),
     "whoosh_out": lambda: synth_whoosh(0.20, reverse=True),
+    "scene_change": lambda: synth_scene_change(0.26),
     "circle_draw": lambda: synth_circle_draw(0.42),
+    "graph_up": lambda: synth_graph_up(0.48),
     "click": lambda: synth_click(0.04),
-    "tick": lambda: synth_tick(0.045),
+    "tick": lambda: synth_tick(980.0, 0.045),
+    "count_tick": lambda: synth_tick(1320.0, 0.03),
+    "text_type": lambda: synth_text_type(0.028),
     "chime": lambda: synth_chime(0.45),
     "impact": lambda: synth_impact(0.26),
 }

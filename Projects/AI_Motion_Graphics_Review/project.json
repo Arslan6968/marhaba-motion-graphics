@@ -1,0 +1,16 @@
+{
+  "project_name": "AI_Motion_Graphics_Review",
+  "created_at": "2026-12-08T13:28:13.956422+00:00",
+  "mode": "voiceover",
+  "aspect_ratio": "16:9",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "on_screen_language": "Roman English",
+  "folders": {
+    "raw": "C:\\Users\\Marhaba Printers\\Downloads\\Skills Build\\Motion Skill\\Projects\\AI_Motion_Graphics_Review\\1. Raw",
+    "reference": "C:\\Users\\Marhaba Printers\\Downloads\\Skills Build\\Motion Skill\\Projects\\AI_Motion_Graphics_Review\\2. Reference",
+    "export": "C:\\Users\\Marhaba Printers\\Downloads\\Skills Build\\Motion Skill\\Projects\\AI_Motion_Graphics_Review\\3. Export"
+  },
+  "external_remotion_workspace": "C:\\Users\\Marhaba Printers\\.gemini\\antigravity\\scratch\\_remotion_workspaces\\AI_Motion_Graphics_Review"
+}

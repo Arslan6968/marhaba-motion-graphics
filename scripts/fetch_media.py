@@ -107,6 +107,9 @@ def main() -> None:
     parser.add_argument("--name", required=True, help="Base filename without extension (e.g. site_hero)")
     parser.add_argument("--min-width", type=int, default=300, help="Minimum image width (default: 300)")
     parser.add_argument("--min-height", type=int, default=200, help="Minimum image height (default: 200)")
+    parser.add_argument("--trim-start", type=float, default=None, help="Optional video trim start in seconds")
+    parser.add_argument("--trim-duration", type=float, default=None, help="Optional video trim duration in seconds")
+    parser.add_argument("--mute", action="store_true", help="Strip audio from imported video")
     args = parser.parse_args()
 
     out_dir = Path(args.out).resolve()
@@ -128,9 +131,29 @@ def main() -> None:
 
     ext = raw_target.suffix.lower()
     if ext in VIDEO_EXTS:
-        w, h = validate_video(raw_target)
+        if args.trim_start is not None or args.trim_duration is not None or args.mute:
+            ffmpeg = shutil.which("ffmpeg")
+            if ffmpeg:
+                trimmed = out_dir / f"{safe_name}_trimmed.mp4"
+                cmd = [ffmpeg, "-y"]
+                if args.trim_start is not None:
+                    cmd += ["-ss", f"{args.trim_start:.2f}"]
+                cmd += ["-i", str(raw_target)]
+                if args.trim_duration is not None:
+                    cmd += ["-t", f"{args.trim_duration:.2f}"]
+                cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
+                cmd += ["-an"] if args.mute else ["-c:a", "copy"]
+                cmd.append(str(trimmed))
+                subprocess.run(cmd, capture_output=True, check=True)
+                final_path = out_dir / f"{safe_name}.mp4"
+                raw_target.unlink(missing_ok=True)
+                trimmed.replace(final_path)
+            else:
+                final_path = raw_target
+        else:
+            final_path = raw_target
+        w, h = validate_video(final_path)
         media_type = "video"
-        final_path = raw_target
     else:
         try:
             w, h, real_ext = validate_image(raw_target, args.min_width, args.min_height)

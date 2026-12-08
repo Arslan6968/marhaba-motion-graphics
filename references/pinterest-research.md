@@ -1,39 +1,50 @@
-# Pinterest-First & Frame-by-Frame Reference Research System
+# Pinterest-First & Intelligent Reference Understanding System
 
 Pinterest is the **primary visual research platform** for this skill. YouTube, Behance, and Dribbble are secondary platforms used when deeper motion-timing or case-study breakdowns are needed.
 
 ---
 
-## 1. Frame-by-Frame Reference Inspection (`scripts/fetch_reference.py`)
+## 1. Multi-Modal Reference Extraction (`scripts/fetch_reference.py`)
 
-Whenever a reference video URL or local video file is provided (or found during research), run:
+Whenever the user provides a reference **video OR image** (or one is downloaded during research), run:
 ```bash
 python scripts/fetch_reference.py --url "<VIDEO_URL>" --out "<Project_Dir>/2. Reference"
-# or for a local reference video:
-python scripts/fetch_reference.py --file "<LOCAL_VIDEO>" --out "<Project_Dir>/2. Reference"
+# or for a local reference video OR image (.png/.jpg/.webp):
+python scripts/fetch_reference.py --file "<LOCAL_VIDEO_OR_IMAGE>" --out "<Project_Dir>/2. Reference"
 ```
 
-This generates inside `2. Reference/`:
-1. **`<stem>_keyframes.jpg`** — Overview contact sheet.
-2. **`<stem>_seq_01.jpg`, ...** — Timestamped sequential frame sheets (`F0012 | 0.40s` stamped on every tile) for watching the video frame by frame.
-3. **`<stem>_motion_burst.jpg`** — High-density **8 fps** strip around the opening/first cut so you can read exact easing, overshoot, stagger cadence, and exit timing.
-4. **`<stem>_dna.json`** — Quantitative telemetry:
-   - `palette_hex`: Top 6 dominant hex colors.
-   - `color_grading`: `polarity` (`dark_mode` / `light_mode`), `mean_luma_0_255`, `contrast_std`, `saturation_style`, `shadows_hex`, `midtones_hex`, `highlights_hex`.
-   - `pacing` & `motion_profile`: `scene_cuts`, `cuts_per_minute`, `avg_shot_sec`, `pacing_style` (`calm` / `moderate` / `high_kinetic`), `peak_motion_sec`.
-
-### Mandatory Watch & Read Protocol
-1. Inspect the reference video directly with `read_file` (when short) **AND** open `<stem>_seq_*.jpg` + `<stem>_motion_burst.jpg` via `read_file`.
-2. Explicitly analyze:
-   - **Theme & Mood:** Editorial dark tech, warm documentary, bold creator, fintech minimal, etc.
-   - **Color Grading:** Shadow tint, highlight/accent pop, contrast curve, vignette/glow usage.
-   - **Typography & Fonts:** Font class (geometric sans, condensed display, editorial serif, monospace), casing, weight contrast, tracking.
-   - **Animation Mechanics:** Entrance physics (snappy overshoot spring vs smooth cubic slide), word stagger delay in frames, hold micro-motion, transition style, exit speed.
-   - **Composition & Safe Zones:** Margin spacing, grid alignment, card elevation.
+### What It Extracts
+- **For Image References:** `dimensions`, `palette_hex`, and full `color_grading` telemetry (`polarity`, `mean_luma_0_255`, `contrast_std`, `saturation_style`, `shadows_hex`, `midtones_hex`, `highlights_hex`).
+- **For Video References:**
+  1. `<stem>_keyframes.jpg` — Overview contact sheet.
+  2. `<stem>_seq_01.jpg`, ... — Timestamped sequential frame sheets (`F0012 | 0.40s` stamped on every tile).
+  3. `<stem>_burst_01.jpg` ... `03.jpg` — Up to **3 high-density 8 fps motion-burst strips** covering the opening + top cuts / peak motion moments so you can inspect exact easing, overshoot, stagger cadence, and exit timing.
+  4. `<stem>_dna.json` — `palette_hex`, `color_grading`, `pacing`, `motion_profile` (`calm` / `moderate` / `high_kinetic`), and `audio_rhythm` (`hit_count`, `hits_per_sec`, `sfx_density`: `sparse` / `moderate` / `punchy`).
 
 ---
 
-## 2. Multi-Angle Pinterest Research (Primary)
+## 2. Mandatory Watch, Intent & `reference_blueprint.json`
+
+Before coding scenes:
+1. Inspect the reference image/video directly via `read_file` **AND** inspect `<stem>_seq_*.jpg` + `<stem>_burst_*.jpg`.
+2. Write `<External_Workspace>/reference_blueprint.json` mapping the user's intent to exact visual & motion rules:
+   ```json
+   {
+     "user_intent": "Match the snappy dark-mode tech intro, glowing cyan accents, and fast pop-up counters",
+     "observed_scenes": [
+       { "range": "0.0s-1.5s", "what_happens": "3-word headline pops in with 3-frame word stagger + impact SFX", "transition": "fast slide up" },
+       { "range": "1.5s-3.5s", "what_happens": "Bento stats card + rising bar graph with gradient fill", "transition": "wipe" }
+     ],
+     "theme_and_grading": { "polarity": "dark_mode", "shadows": "#0B0E14", "accent": "#22D3EE", "lighting": "subtle radial glow" },
+     "typography_dna": { "display": "Space Grotesk 800", "body": "Inter 500", "casing": "Title Case + ALL CAPS pills" },
+     "animation_mechanics": { "entrance": "spring(damping: 12, stiffness: 180)", "stagger_frames": 3, "exit": "8-frame popOut" },
+     "sfx_and_pacing": { "sfx_density": "punchy", "cut_cadence": "every 2.5-3.5s", "key_sfx": ["impact", "box_in", "graph_up", "scene_change"] }
+   }
+   ```
+
+---
+
+## 3. Multi-Angle Pinterest Research (Primary)
 
 Run 3–5 targeted searches via the `browser` subagent (`https://www.pinterest.com/search/pins/?q=<query>`) and `search_web` covering:
 1. **Typography & Kinetic Layout**
@@ -41,44 +52,10 @@ Run 3–5 targeted searches via the `browser` subagent (`https://www.pinterest.c
 3. **Vector & Infographic Style**
 4. **Format-Specific Framing (`9:16` vs `16:9`)**
 
-Save key visual inspiration screenshots into `2. Reference/`.
+Save inspiration screenshots into `2. Reference/` and run `fetch_reference.py --file` on them if needed to extract exact hex grading.
 
 ---
 
-## 3. Synthesize `style_brief.json` (Never Copy Verbatim)
+## 4. Synthesize `style_brief.json` (Never Copy Verbatim)
 
-Before coding any scenes, write `<External_Workspace>/style_brief.json` capturing the full breakdown:
-```json
-{
-  "theme": "midnight_saas",
-  "palette": {
-    "bg": "#0B0E14",
-    "surface": "#131924",
-    "textPrimary": "#F8FAFC",
-    "textMuted": "#94A3B8",
-    "accent": "#22D3EE",
-    "accentSecondary": "#818CF8"
-  },
-  "color_grading": {
-    "polarity": "dark_mode",
-    "saturation_style": "vibrant",
-    "contrast": "high",
-    "lighting": "soft radial accent glow behind hero cards"
-  },
-  "typography": {
-    "display_font": "Space Grotesk",
-    "body_font": "Inter",
-    "mono_font": "JetBrains Mono",
-    "casing": "Title Case + ALL CAPS pills",
-    "weight_contrast": "800 display + 500 label"
-  },
-  "animation_mechanics": {
-    "entrance": "snappy spring overshoot (damping: 12, stiffness: 180)",
-    "stagger_frames": 3,
-    "hold_motion": "subtle 3px ambient float",
-    "exit": "fast 8-frame popOut / slideOut"
-  },
-  "safe_zone_mode": "16:9_landscape"
-}
-```
-Combine the best traits into an original, improved visual system—never copy a reference's exact layout, wording, or watermarked assets.
+Synthesize `<External_Workspace>/style_brief.json` and update `src/lib/theme.ts` so every scene shares the unified theme, color grading, fonts, animation timing, and SFX density—creating original visuals rather than copying verbatim.

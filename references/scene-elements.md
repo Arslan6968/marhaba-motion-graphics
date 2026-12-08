@@ -14,8 +14,10 @@ Use these modular building blocks (`src/lib/elements.tsx`) to compose original s
 | **Percentage / Completion** | `ProgressRing` + `BentoBox` | Animated SVG `strokeDashoffset` arc + tabular counter |
 | **Feature Breakdown (2–4 items)** | `BentoBox` grid + custom SVG icons | Staggered `popIn` (`delay = idx * 5`) + icon `drawStroke` |
 | **Workflow / Step-by-Step** | Numbered nodes + SVG `drawStroke` connecting arrows | Sequential `slideIn` + line draw-on |
-| **Real-World Context / Example** | `MediaCard` (`<Img>` or `<OffthreadVideo>`) + `CalloutPill` | `wipeReveal` / zoom-in + lower-third pill |
-| **Code / CLI / Prompt** | `TerminalCard` (dark surface + macOS dots + monospace text) | `popIn` + typewriter/line stagger |
+| **Subscribe / Channel CTA** | Real channel screenshot (`record_screen.py --mode element`) + `CursorPointer` | `popIn` card + animated `CursorPointer` click + `click` SFX |
+| **Real-World Scene / B-Roll** | Internet B-Roll video (`fetch_broll.py`) inside `MediaCard` (`mediaType="video"`) | `popIn` / `wipeReveal` + Roman English overlay pill |
+| **Real-World Context / Image** | `MediaCard` (`<Img>`) + `CalloutPill` | `wipeReveal` / zoom-in + lower-third pill |
+| **Code / CLI / Prompt** | `TypewriterText` / `TerminalCard` (dark surface + macOS dots + monospace text) | `popIn` + character typing + `text_type` SFX |
 
 ---
 

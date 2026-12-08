@@ -68,7 +68,7 @@ python scripts/init_project.py \
 
 This creates:
 - `<User_Projects_Root>/<Project_Name>/{1. Raw, 2. Reference, 3. Export, project.json}`
-- `<External_Workspace>/<Project_Name>/` with `public/assets/`, `public/sfx/` (9 micro-SFX `.wav` files), `src/timeline.generated.ts`, `src/lib/{motion.ts,theme.ts,sfx.tsx,effects.tsx,elements.tsx}`, `remotion.config.ts`, `src/index.ts`, `src/Root.tsx`, and `src/Composition.tsx`.
+- `<External_Workspace>/<Project_Name>/` with `public/assets/`, `public/sfx/` (15 micro-SFX `.wav` files), `src/timeline.generated.ts`, `src/lib/{motion.ts,theme.ts,sfx.tsx,effects.tsx,elements.tsx}`, `remotion.config.ts`, `src/index.ts`, `src/Root.tsx`, and `src/Composition.tsx`.
 
 Save the user's script (`script.txt`), voice-over (`voiceover.*`), or raw video (`raw_video.mp4`) into `1. Raw/`.
 
@@ -78,8 +78,8 @@ Save the user's script (`script.txt`), voice-over (`voiceover.*`), or raw video 
 
 Follow [pinterest-research.md](./references/pinterest-research.md) and [visual-design-system.md](./references/visual-design-system.md):
 
-1. **If a reference video link/file was given (or found):** Run [fetch_reference.py](./scripts/fetch_reference.py) to generate `*_keyframes.jpg`, timestamped sequential sheets (`*_seq_*.jpg`), high-density `*_motion_burst.jpg` (8 fps), and `*_dna.json` (`palette_hex`, `color_grading`, `pacing`, `motion_profile`).
-2. **Watch Frame by Frame:** Inspect the video and `_seq_*.jpg` + `_motion_burst.jpg` via `read_file` to understand theme, font class, animation easing/stagger, and color grading.
+1. **If a reference video OR image was given (or found):** Run [fetch_reference.py](./scripts/fetch_reference.py) to generate `*_keyframes.jpg`, timestamped sequential sheets (`*_seq_*.jpg`), multi-point 8 fps bursts (`*_burst_01..03.jpg`), and `*_dna.json` (`palette_hex`, `color_grading`, `pacing`, `motion_profile`, `audio_rhythm`).
+2. **Watch Frame by Frame & Capture Intent:** Inspect the reference video/image and `_seq_*.jpg` + `_burst_*.jpg` via `read_file`, then write `<External_Workspace>/reference_blueprint.json` capturing `user_intent`, `observed_scenes`, `theme_and_grading`, `typography_dna`, `animation_mechanics`, and `sfx_and_pacing`.
 3. **Pinterest Research (Primary):** Use the `browser` subagent across Typography, Color, Vector/Infographic, and Framing queries. Save inspiration into `2. Reference/`.
 4. **Synthesize `style_brief.json` & `src/lib/theme.ts`:** Lock the project's theme, color grading, `@remotion/google-fonts` pairing, animation mechanics, and safe-zone mode before coding scenes.
 
@@ -108,10 +108,11 @@ Follow [scriptwriting.md](./references/scriptwriting.md), [voiceover-generation.
 
 Follow [timeline-system.md](./references/timeline-system.md), [sfx-design.md](./references/sfx-design.md), [scene-elements.md](./references/scene-elements.md), and [autonomous-assets.md](./references/autonomous-assets.md):
 
-1. **Build & Adjust Master Timeline:** Run `python scripts/timeline.py build` from `script_beats.json` or `audio_timeline.json` to generate `timeline.json` and `src/timeline.generated.ts`. Use `timeline.py adjust` (ripple edits) and `timeline.py add-sfx` to fine-tune pacing and animation SFX (`pop_in`, `circle_draw`, `whoosh_in`, `click`, `tick`).
-2. **Assign Composition & Elements per Beat:** Vary layouts (`HeroCenter`, `SplitScreen`, `BentoGrid`, `FloatingMockupStage`, `TimelineTrack`) and match elements (`BentoBox`, `StatCard`, `BarGraph`, `ProgressRing`, `BrowserFrame`, `PhoneFrame`, `MediaCard`, `FocusBox`, custom SVG `drawStroke` diagrams).
-3. **Gather Real Visual Assets into `public/assets/`:**
-   - **Live Screen Recordings / Screenshots:** Use [record_screen.py](./scripts/record_screen.py) (real `.mp4` browser recordings or `fullpage` captures) and/or the `browser` subagent, then render inside `BrowserFrame` / `PhoneFrame` with `ScreenDemo` + `CursorPointer`.
+1. **Build & Adjust Master Timeline:** Run `python scripts/timeline.py build` from `script_beats.json` or `audio_timeline.json` to generate `timeline.json` and `src/timeline.generated.ts` (auto-inserts `scene_change` transitions + element SFX). Use `timeline.py adjust` (ripple edits) and `timeline.py add-sfx` to fine-tune pacing and animation SFX (`count_tick`, `graph_up`, `box_in`/`box_out`, `scene_change`, `text_type`, `circle_draw`, `click`).
+2. **Assign Composition & Elements per Beat:** Vary layouts (`HeroCenter`, `SplitScreen`, `BentoGrid`, `FloatingMockupStage`, `TimelineTrack`) and match elements (`BentoBox`, `StatCard`, `BarGraph`, `ProgressRing`, `BrowserFrame`, `PhoneFrame`, `MediaCard`, `FocusBox`, `KineticText`, `TypewriterText`, custom SVG `drawStroke` diagrams).
+3. **Gather Real Visual Assets into `public/assets/` (Never Fake Real UIs):**
+   - **Targeted Channel / Website / App Screenshots & Recordings:** Use [record_screen.py](./scripts/record_screen.py) (`--mode element --selector ...` for real channel banners/Subscribe UIs, `--mode video` for live clips, `--mode fullpage` for 60fps `<ScreenDemo>`) and/or `browser` subagent, then animate `CursorPointer` + `FocusBox` over the real capture.
+   - **Internet B-Roll Videos:** Use [fetch_broll.py](./scripts/fetch_broll.py) (`--query` or `--url`) to search, download, trim (`3–6s`), and mute real internet videos into `public/assets/` for `<MediaCard mediaType="video" />`.
    - **Web Images:** Use `search_web` + [fetch_media.py](./scripts/fetch_media.py) to download and validate high-res images into `public/assets/`.
    - **Custom Illustrations (Optional):** Use `image-generator` subagent or [omni_flash.py](./scripts/omni_flash.py) ([omni-flash-integration.md](./references/omni-flash-integration.md)).
 
@@ -123,7 +124,7 @@ Follow [code-motion-engine.md](./references/code-motion-engine.md):
 
 1. Install Remotion dependencies (plus `@remotion/google-fonts` for custom typography) in `<External_Workspace>/<Project_Name>/` if `node_modules` is missing.
 2. Build modular scene components (`src/scenes/Scene01.tsx`, etc.) using `src/lib/motion.ts`, `src/lib/theme.ts`, `src/lib/sfx.tsx`, `src/lib/effects.tsx`, and `src/lib/elements.tsx`, driven by `SCENES` & `SFX_CUES` from `src/timeline.generated.ts`.
-3. Mount `<SfxTrack cues={SFX_CUES} />` (and/or element `sfx` props such as `<ProgressRing sfx />` for `circle_draw`) so every graphic animation plays its matching sound effect.
+3. Mount `<SfxTrack cues={SFX_CUES} />` in `src/Composition.tsx`; scaffolded elements (`BentoBox`, `StatCard`, `BarGraph`, `ProgressRing`, `BrowserFrame`, `FocusBox`, `CursorPointer`, `KineticText`, `TypewriterText`) also emit their matching SFX by default (`sfx = true`).
 4. In **Voice-over** or **Case 2 Screen Recording** mode, mount `<Audio src={staticFile("voiceover.<ext>")} />` in `src/Composition.tsx` and use `<ScreenDemo mediaType="video" startFrom={...} endAt={...} playbackRate={...} />` + `<FocusBox>` to sync the muted screen recording to script/VO beats.
 5. In **Case 1 Raw Video Overlay** mode, keep `<AbsoluteFill style={{ backgroundColor: "transparent" }}>` transparent and place `<Sequence>` blocks **only** at detected topic/cue points (`render_fast.py` mixes SFX cleanly over raw speech).
 

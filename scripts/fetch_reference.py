@@ -3,14 +3,18 @@
 import argparse
 import colorsys
 import json
+import math
 import re
 import shutil
 import statistics
+import struct
 import subprocess
 import sys
 import tempfile
 from collections import Counter
 from pathlib import Path
+
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 
 def check_tool(name: str) -> str:
@@ -191,7 +195,7 @@ def build_stamped_sheets(
         return sheets, motion_profile
 
 
-def build_motion_burst(video_path: Path, out_dir: Path, start_sec: float, video_fps: float) -> str | None:
+def build_motion_burst(video_path: Path, out_dir: Path, start_sec: float, video_fps: float, idx: int = 1) -> str | None:
     """Capture an 8fps micro-burst strip (12 frames = 1.5s) to inspect exact animation easing."""
     try:
         from PIL import Image, ImageDraw, ImageFont  # type: ignore
@@ -240,9 +244,50 @@ def build_motion_burst(video_path: Path, out_dir: Path, start_sec: float, video_
         canvas = Image.new("RGB", (w * cols, h * rows), (11, 14, 20))
         for i, tile in enumerate(tiles):
             canvas.paste(tile, ((i % cols) * w, (i // cols) * h))
-        burst_path = out_dir / f"{video_path.stem}_motion_burst.jpg"
+        burst_path = out_dir / f"{video_path.stem}_burst_{idx:02d}.jpg"
         canvas.save(burst_path, quality=88)
         return str(burst_path)
+
+
+def detect_audio_rhythm(video_path: Path, duration: float) -> dict:
+    """Measure audio energy hit/SFX density in the reference video."""
+    ffprobe = check_tool("ffprobe")
+    has_a = subprocess.run(
+        [ffprobe, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(video_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    if not has_a:
+        return {"has_audio": False, "hit_count": 0, "hits_per_sec": 0.0, "sfx_density": "none"}
+
+    ffmpeg = check_tool("ffmpeg")
+    sr = 8000
+    win_sec = 0.25
+    raw = subprocess.run(
+        [ffmpeg, "-i", str(video_path), "-vn", "-ac", "1", "-ar", str(sr), "-f", "s16le", "-"],
+        capture_output=True,
+        check=False,
+    ).stdout
+    spw = int(sr * win_sec)
+    bpw = spw * 2
+    if len(raw) < bpw:
+        return {"has_audio": True, "hit_count": 0, "hits_per_sec": 0.0, "sfx_density": "sparse"}
+
+    dbs = []
+    for off in range(0, len(raw) - bpw + 1, bpw):
+        vals = struct.unpack(f"<{spw}h", raw[off : off + bpw])
+        rms = math.sqrt(sum(v * v for v in vals) / spw)
+        dbs.append(20.0 * math.log10(max(rms, 1.0) / 32768.0))
+    active = [d for d in dbs if d > -45.0]
+    if not active:
+        return {"has_audio": True, "hit_count": 0, "hits_per_sec": 0.0, "sfx_density": "sparse"}
+
+    med = statistics.median(active)
+    hits = sum(1 for i, d in enumerate(dbs) if d >= med + 3.0 and (i == 0 or dbs[i - 1] < med + 3.0))
+    hps = round(hits / max(duration, 1.0), 2)
+    density = "punchy" if hps >= 0.45 else ("moderate" if hps >= 0.2 else "sparse")
+    return {"has_audio": True, "hit_count": hits, "hits_per_sec": hps, "sfx_density": density}
 
 
 def extract_palette_and_grading(image_path: Path, num_colors: int = 6) -> tuple[list[str], dict]:
@@ -344,26 +389,62 @@ def main() -> None:
         print("Error: Provide either --url or --file.", file=sys.stderr)
         sys.exit(1)
 
-    meta = probe_video(video_path)
+    meta = probe_video(video_path) if video_path.suffix.lower() not in IMAGE_EXTS else {}
+    if video_path.suffix.lower() in IMAGE_EXTS:
+        try:
+            from PIL import Image  # type: ignore
+            with Image.open(video_path) as im:
+                w, h = im.size
+        except Exception:
+            w, h = 0, 0
+        palette_hex, color_grading = extract_palette_and_grading(video_path)
+        dna = {
+            "reference_type": "image",
+            "source_image": str(video_path),
+            "dimensions": {"width": w, "height": h},
+            "palette_hex": palette_hex,
+            "color_grading": color_grading,
+        }
+        dna_path = out_dir / f"{video_path.stem}_dna.json"
+        dna_path.write_text(json.dumps(dna, indent=2), encoding="utf-8")
+        print(f"Image: {video_path}")
+        print(f"Reference DNA: {dna_path}")
+        return
+
     grid_path = extract_keyframes(video_path, out_dir, meta["duration_sec"])
     seq_sheets, motion_profile = build_stamped_sheets(
         video_path, out_dir, meta["duration_sec"], meta["fps"], sample_fps=args.sample_fps
     )
     pacing = detect_scene_pacing(video_path, meta["duration_sec"], meta["fps"])
-    burst_start = max(0.0, (pacing["scene_timestamps"][0]["time_sec"] - 0.3)) if pacing["scene_timestamps"] else 0.0
-    burst_path = build_motion_burst(video_path, out_dir, burst_start, meta["fps"])
+    audio_rhythm = detect_audio_rhythm(video_path, meta["duration_sec"])
+
+    candidates = [0.0]
+    for st in pacing.get("scene_timestamps", [])[:3]:
+        candidates.append(max(0.0, st["time_sec"] - 0.3))
+    if motion_profile.get("peak_motion_sec"):
+        candidates.append(max(0.0, motion_profile["peak_motion_sec"] - 0.4))
+    burst_starts: list[float] = []
+    for c in candidates:
+        if all(abs(c - b) >= 1.5 for b in burst_starts) and c < meta["duration_sec"]:
+            burst_starts.append(c)
+        if len(burst_starts) >= 3:
+            break
+
+    burst_sheets = [p for i, bs in enumerate(burst_starts, start=1) if (p := build_motion_burst(video_path, out_dir, bs, meta["fps"], idx=i))]
     palette_hex, color_grading = extract_palette_and_grading(grid_path)
 
     dna = {
+        "reference_type": "video",
         "source_video": str(video_path),
         "keyframes_image": str(grid_path),
         "sequential_sheets": seq_sheets,
-        "motion_burst_sheet": burst_path,
+        "motion_burst_sheets": burst_sheets,
         "dimensions": meta,
         "palette_hex": palette_hex,
         "color_grading": color_grading,
         "pacing": pacing,
         "motion_profile": motion_profile,
+        "audio_rhythm": audio_rhythm,
     }
     dna_path = out_dir / f"{video_path.stem}_dna.json"
     dna_path.write_text(json.dumps(dna, indent=2), encoding="utf-8")
@@ -371,8 +452,7 @@ def main() -> None:
     print(f"Video: {video_path}")
     print(f"Keyframes: {grid_path}")
     print(f"Sequential Sheets: {len(seq_sheets)}")
-    if burst_path:
-        print(f"Motion Burst: {burst_path}")
+    print(f"Motion Bursts: {len(burst_sheets)}")
     print(f"Reference DNA: {dna_path}")
 
 

@@ -148,20 +148,23 @@ export const GradientBackdrop: React.FC<{
 ELEMENTS_TSX = '''import React from "react";
 import { Easing, Img, OffthreadVideo, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { popIn, slideIn } from "./motion";
-import { SfxCue, SfxName } from "./sfx";
+import { SfxBurst, SfxCue, SfxName } from "./sfx";
 import { DEFAULT_THEME, ThemeTokens } from "./theme";
 
 export const BentoBox: React.FC<{
   children: React.ReactNode;
   delay?: number;
+  exitFrame?: number;
   sfx?: boolean | SfxName;
   theme?: ThemeTokens;
   style?: React.CSSProperties;
-}> = ({ children, delay = 0, sfx = false, theme = DEFAULT_THEME, style }) => {
+}> = ({ children, delay = 0, exitFrame, sfx = true, theme = DEFAULT_THEME, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const anim = popIn(frame, fps, delay);
-  const sfxName: SfxName | null = sfx === true ? "pop_in" : sfx || null;
+  const exitOpacity = exitFrame !== undefined ? interpolate(frame, [exitFrame, exitFrame + 8], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  const exitScale = exitFrame !== undefined ? interpolate(frame, [exitFrame, exitFrame + 8], [1, 0.86], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  const sfxName: SfxName | null = sfx === true ? "box_in" : sfx || null;
 
   return (
     <div
@@ -171,12 +174,13 @@ export const BentoBox: React.FC<{
         borderRadius: 24,
         padding: 32,
         boxShadow: "0 20px 50px rgba(0, 0, 0, 0.30)",
-        opacity: anim.opacity,
-        transform: `scale(${anim.scale}) translateY(${anim.y}px)`,
+        opacity: anim.opacity * exitOpacity,
+        transform: `scale(${anim.scale * exitScale}) translateY(${anim.y}px)`,
         ...style,
       }}
     >
       {sfxName ? <SfxCue name={sfxName} from={delay} volume={0.26} /> : null}
+      {sfx && exitFrame !== undefined ? <SfxCue name="box_out" from={exitFrame} volume={0.20} /> : null}
       {children}
     </div>
   );
@@ -188,8 +192,9 @@ export const StatCard: React.FC<{
   prefix?: string;
   suffix?: string;
   delay?: number;
+  sfx?: boolean;
   theme?: ThemeTokens;
-}> = ({ label, value, prefix = "", suffix = "", delay = 0, theme = DEFAULT_THEME }) => {
+}> = ({ label, value, prefix = "", suffix = "", delay = 0, sfx = true, theme = DEFAULT_THEME }) => {
   const frame = useCurrentFrame();
   const f = Math.max(0, frame - delay);
   const count = Math.round(
@@ -201,7 +206,8 @@ export const StatCard: React.FC<{
   );
 
   return (
-    <BentoBox delay={delay} theme={theme}>
+    <BentoBox delay={delay} sfx={sfx ? "box_in" : false} theme={theme}>
+      {sfx ? <SfxBurst name="count_tick" from={delay + 3} count={5} everyFrames={4} volume={0.16} /> : null}
       <div
         style={{
           fontFamily: theme.fontBody,
@@ -236,14 +242,17 @@ export const BarGraph: React.FC<{
   data: { label: string; value: number }[];
   height?: number;
   delay?: number;
+  sfx?: boolean | SfxName;
   theme?: ThemeTokens;
-}> = ({ data, height = 280, delay = 0, theme = DEFAULT_THEME }) => {
+}> = ({ data, height = 280, delay = 0, sfx = true, theme = DEFAULT_THEME }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const maxVal = Math.max(1, ...data.map((d) => d.value));
+  const sfxName: SfxName | null = sfx === true ? "graph_up" : sfx || null;
 
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: 24, height }}>
+      {sfxName ? <SfxCue name={sfxName} from={delay} volume={0.26} /> : null}
       {data.map((item, idx) => {
         const progress = spring({
           frame: Math.max(0, frame - delay - idx * 4),
@@ -282,7 +291,7 @@ export const ProgressRing: React.FC<{
   delay?: number;
   sfx?: boolean | SfxName;
   theme?: ThemeTokens;
-}> = ({ percent, size = 220, strokeWidth = 18, label, delay = 0, sfx = false, theme = DEFAULT_THEME }) => {
+}> = ({ percent, size = 220, strokeWidth = 18, label, delay = 0, sfx = true, theme = DEFAULT_THEME }) => {
   const frame = useCurrentFrame();
   const f = Math.max(0, frame - delay);
   const progress = interpolate(f, [0, 30], [0, 1], {
@@ -329,7 +338,7 @@ export const BrowserFrame: React.FC<{
   sfx?: boolean | SfxName;
   theme?: ThemeTokens;
   style?: React.CSSProperties;
-}> = ({ url = "https://example.com", children, delay = 0, sfx = false, theme = DEFAULT_THEME, style }) => {
+}> = ({ url = "https://example.com", children, delay = 0, sfx = true, theme = DEFAULT_THEME, style }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const anim = slideIn(frame, fps, "up", 56, delay);
@@ -470,7 +479,7 @@ export const CursorPointer: React.FC<{
   points: { frame: number; x: number; y: number; click?: boolean }[];
   accentColor?: string;
   sfx?: boolean;
-}> = ({ points, accentColor = "#22D3EE", sfx = false }) => {
+}> = ({ points, accentColor = "#22D3EE", sfx = true }) => {
   const frame = useCurrentFrame();
   if (!points.length) return null;
 
@@ -587,7 +596,7 @@ export const FocusBox: React.FC<{
   delay?: number;
   sfx?: boolean | SfxName;
   theme?: ThemeTokens;
-}> = ({ x, y, width, height, label, delay = 0, sfx = false, theme = DEFAULT_THEME }) => {
+}> = ({ x, y, width, height, label, delay = 0, sfx = true, theme = DEFAULT_THEME }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const anim = popIn(frame, fps, delay);
@@ -634,6 +643,56 @@ export const FocusBox: React.FC<{
     </div>
   );
 };
+
+export const KineticText: React.FC<{
+  text: string;
+  delay?: number;
+  staggerFrames?: number;
+  sfx?: boolean;
+  theme?: ThemeTokens;
+  style?: React.CSSProperties;
+}> = ({ text, delay = 0, staggerFrames = 3, sfx = true, theme = DEFAULT_THEME, style }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const words = text.trim().split(/\\s+/);
+
+  return (
+    <div style={{ fontFamily: theme.fontDisplay, fontSize: 64, fontWeight: 800, color: theme.textPrimary, lineHeight: 1.1, ...style }}>
+      {sfx ? <SfxBurst name="text_type" from={delay} count={Math.min(words.length, 6)} everyFrames={Math.max(3, staggerFrames)} volume={0.16} /> : null}
+      {words.map((w, i) => {
+        const anim = popIn(frame, fps, delay + i * staggerFrames);
+        return (
+          <span key={`${w}-${i}`} style={{ display: "inline-block", marginRight: 14, opacity: anim.opacity, transform: `scale(${anim.scale}) translateY(${anim.y}px)` }}>
+            {w}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
+export const TypewriterText: React.FC<{
+  text: string;
+  delay?: number;
+  charsPerFrame?: number;
+  sfx?: boolean;
+  theme?: ThemeTokens;
+  style?: React.CSSProperties;
+}> = ({ text, delay = 0, charsPerFrame = 0.85, sfx = true, theme = DEFAULT_THEME, style }) => {
+  const frame = useCurrentFrame();
+  const f = Math.max(0, frame - delay);
+  const shown = Math.min(text.length, Math.floor(f * charsPerFrame));
+  const totalFrames = Math.max(4, Math.ceil(text.length / charsPerFrame));
+  const ticks = Math.min(8, Math.max(2, Math.floor(totalFrames / 4)));
+
+  return (
+    <div style={{ fontFamily: theme.fontMono, fontSize: 36, fontWeight: 600, color: theme.textPrimary, ...style }}>
+      {sfx ? <SfxBurst name="text_type" from={delay} count={ticks} everyFrames={4} volume={0.15} /> : null}
+      <span>{text.slice(0, shown)}</span>
+      <span style={{ opacity: frame % 16 < 8 ? 1 : 0, color: theme.accent }}>|</span>
+    </div>
+  );
+};
 '''
 
 
@@ -643,11 +702,17 @@ import { Audio, Sequence, staticFile } from "remotion";
 export type SfxName =
   | "pop_in"
   | "pop_out"
+  | "box_in"
+  | "box_out"
   | "whoosh_in"
   | "whoosh_out"
+  | "scene_change"
   | "circle_draw"
+  | "graph_up"
   | "click"
   | "tick"
+  | "count_tick"
+  | "text_type"
   | "chime"
   | "impact";
 
@@ -671,6 +736,20 @@ export const SfxCue: React.FC<{
     </Sequence>
   );
 };
+
+export const SfxBurst: React.FC<{
+  name: SfxName | string;
+  from: number;
+  count: number;
+  everyFrames?: number;
+  volume?: number;
+}> = ({ name, from, count, everyFrames = 4, volume = 0.16 }) => (
+  <>
+    {Array.from({ length: Math.max(0, count) }).map((_, i) => (
+      <SfxCue key={`${name}-${i}`} name={name} from={from + i * everyFrames} volume={volume} durationInFrames={16} />
+    ))}
+  </>
+);
 
 export const SfxTrack: React.FC<{ cues: SfxCueItem[] }> = ({ cues }) => (
   <>
