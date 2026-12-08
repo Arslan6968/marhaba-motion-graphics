@@ -1,0 +1,47 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Secrets & environment variables
+.env
+.env.*
+*.key
+*.pem
+credentials.json
+token.json
+
+# Node / Remotion external workspaces & build outputs
+node_modules/
+out/
+dist/
+build/
+.remotion/
+_remotion_workspaces/
+
+# Project media & runtime outputs (never commit user media)
+1. Raw/
+2. Reference/
+3. Export/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.wav
+*.mp3
+*.m4a
+
+# Temporary & OS files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor directories
+.vscode/
+.idea/
